@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจัดการประกันภัย</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --navy: #1B2B4B;
+    --navy-light: #2D3F63;
+    --gold: #C9A84C;
+    --gold-light: #E8C96A;
+    --cream: #F7F5F0;
+    --white: #FFFFFF;
+    --slate: #6B7A99;
+    --slate-light: #E8EBF4;
+    --red: #C0392B;
+    --red-light: #FDECEA;
+    --orange: #E07B2A;
+    --orange-light: #FEF3E8;
+    --green: #1E7E4E;
+    --green-light: #E9F7EF;
+    --text: #1B2B4B;
+    --text-muted: #6B7A99;
+    --border: #DDE2EF;
+    --shadow: 0 2px 12px rgba(27,43,75,0.10);
+    --shadow-lg: 0 8px 32px rgba(27,43,75,0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ─── SIDEBAR ─────────────────────────────── */
+  .sidebar {
+    position: fixed; top: 0; left: 0;
+    width: 240px; height: 100vh;
+    background: var(--navy);
+    display: flex; flex-direction: column;
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(201,168,76,0.25);
+  }
+  .sidebar-logo .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--gold);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 10px;
+  }
+  .sidebar-logo h1 {
+    color: var(--white);
+    font-size: 15px; font-weight: 700;
+    line-height: 1.3;
+  }
+  .sidebar-logo p {
+    color: var(--gold);
+    font-size: 11px; font-weight: 400;
+    margin-top: 2px;
+  }
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-section-label {
+    color: rgba(255,255,255,0.35);
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 1.2px; text-transform: uppercase;
+    padding: 8px 12px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: rgba(255,255,255,0.65);
+    cursor: pointer;
+    font-size: 14px; font-weight: 500;
+    transition: all 0.18s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+  .nav-item.active { background: var(--gold); color: var(--navy); }
+  .nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--red);
+    color: white;
+    font-size: 10px; font-weight: 700;
+    padding: 1px 6px; border-radius: 10px;
+    min-width: 18px; text-align: center;
+  }
+  .nav-item.active .nav-badge { background: var(--navy); }
+
+  /* ─── MAIN ─────────────────────────────────── */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-size: 18px; font-weight: 700; color: var(--navy); }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+  .topbar-back {
+    display: none;
+    background: none; border: none; cursor: pointer;
+    color: var(--navy); font-size: 22px;
+    padding: 6px 4px 6px 0;
+    align-items: center;
+    -webkit-tap-highlight-color: transparent;
+    flex-shrink: 0;
+  }
+  @media (max-width: 640px) {
+    .topbar-back { display: flex; }
+    .topbar-back.hidden { visibility: hidden; pointer-events: none; }
+  }
+
+  .page { padding: 28px 32px; display: none; }
+  .page.active { display: block; }
+
+  /* ─── CARDS ─────────────────────────────────── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--white);
+    border-radius: 14px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: var(--gold);
+  }
+  .stat-card.danger::before { background: var(--red); }
+  .stat-card.warning::before { background: var(--orange); }
+  .stat-card.success::before { background: var(--green); }
+  .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 6px; }
+  .stat-value { font-size: 30px; font-weight: 700; color: var(--navy); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .stat-icon { position: absolute; right: 16px; top: 16px; font-size: 28px; opacity: 0.13; }
+
+  .card {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .card-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 0; }
+
+  /* ─── TABLE ─────────────────────────────────── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    background: var(--slate-light);
+    padding: 11px 16px;
+    text-align: left;
+    font-size: 12px; font-weight: 600;
+    color: var(--slate);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px; color: var(--text);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #F5F7FF; }
+  .data-table .actions { display: flex; gap: 6px; }
+
+  /* ─── BADGES ─────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-life { background: #EBF5FB; color: #1A6FA8; }
+  .badge-car { background: #E8F8F0; color: #1E7E4E; }
+  .badge-health { background: #FEF3E8; color: #C85000; }
+  .badge-fire { background: #FDE8E8; color: #C0392B; }
+  .badge-travel { background: #F0EBF8; color: #6B2FA8; }
+  .badge-accident { background: #E8F8F8; color: #0A7A7A; }
+  .badge-other { background: var(--slate-light); color: var(--slate); }
+  .badge-active { background: var(--green-light); color: var(--green); }
+  .badge-expiring { background: var(--orange-light); color: var(--orange); }
+  .badge-expired { background: var(--red-light); color: var(--red); }
+
+  /* ─── BUTTONS ─────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 8px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--navy); color: var(--white); }
+  .btn-primary:hover { background: var(--navy-light); }
+  .btn-gold { background: var(--gold); color: var(--navy); }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-outline { background: transparent; color: var(--navy); border: 1.5px solid var(--border); }
+  .btn-outline:hover { border-color: var(--navy); background: var(--slate-light); }
+  .btn-sm { padding: 5px 12px; font-size: 13px; border-radius: 6px; }
+  .btn-danger { background: var(--red-light); color: var(--red); }
+  .btn-danger:hover { background: #f5c6c0; }
+  .btn-success { background: var(--green-light); color: var(--green); }
+  .btn-success:hover { background: #c5ecd9; }
+  .btn-excel { background: #217346; color: white; }
+  .btn-excel:hover { background: #1a5c38; }
+
+  /* ─── FORMS ─────────────────────────────────── */
+  .form-grid { display: grid; gap: 16px; }
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+  .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 13px; font-weight: 600; color: var(--navy); }
+  input, select, textarea {
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    background: var(--white);
+    transition: border 0.18s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--navy);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ─── MODAL ─────────────────────────────────── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(27,43,75,0.5);
+    z-index: 500;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 16px;
+    width: 680px; max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-header {
+    padding: 22px 28px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: white; z-index: 1;
+    border-radius: 16px 16px 0 0;
+  }
+  .modal-header h2 { font-size: 17px; font-weight: 700; color: var(--navy); }
+  .modal-close {
+    background: var(--slate-light); border: none;
+    width: 32px; height: 32px; border-radius: 8px;
+    cursor: pointer; font-size: 18px; color: var(--slate);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { background: var(--border); color: var(--navy); }
+  .modal-body { padding: 24px 28px; }
+  .modal-footer {
+    padding: 16px 28px 22px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+
+  /* ─── SEARCH BAR ─────────────────────────────── */
+  .search-bar {
+    display: flex; gap: 10px; align-items: center;
+    margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .search-input-wrap {
+    position: relative; flex: 1; min-width: 220px;
+  }
+  .search-input-wrap input {
+    padding-left: 36px;
+  }
+  .search-input-wrap .search-icon {
+    position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--slate); font-size: 16px;
+  }
+  select.filter-select {
+    width: auto; min-width: 160px;
+  }
+
+  /* ─── RENEWAL ALERT ─────────────────────────── */
+  .renewal-item {
+    display: flex; align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+  }
+  .renewal-item:last-child { border-bottom: none; }
+  .renewal-days {
+    min-width: 54px; height: 54px;
+    border-radius: 12px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .renewal-days .days-num { font-size: 20px; line-height: 1; }
+  .renewal-days .days-label { font-size: 10px; }
+  .renewal-days.urgent { background: var(--red-light); color: var(--red); }
+  .renewal-days.warning { background: var(--orange-light); color: var(--orange); }
+  .renewal-days.normal { background: var(--slate-light); color: var(--slate); }
+  .renewal-info { flex: 1; }
+  .renewal-name { font-weight: 600; font-size: 15px; }
+  .renewal-meta { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .renewal-date { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  /* ─── EMPTY STATE ─────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 15px; }
+
+  /* ─── TABS ─────────────────────────────────── */
+  .tab-bar {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    padding: 10px 22px;
+    background: none; border: none;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px; font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.18s;
+    margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--navy); border-bottom-color: var(--gold); }
+  .tab-btn:hover:not(.active) { color: var(--navy); }
+
+  /* ─── DETAIL PANEL ─────────────────────────────── */
+  .detail-section { margin-bottom: 20px; }
+  .detail-section h3 {
+    font-size: 12px; font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .detail-row { display: flex; flex-direction: column; gap: 2px; }
+  .detail-label { font-size: 12px; color: var(--text-muted); }
+  .detail-value { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* ─── TOAST ─────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--navy); color: white;
+    padding: 14px 22px; border-radius: 10px;
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s;
+    z-index: 9999;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: var(--green); }
+  #toast.error { background: var(--red); }
+
+  /* ─── RESPONSIVE ─────────────────────────────── */
+  @media (max-width: 900px) {
+    .sidebar { width: 200px; }
+    .main { margin-left: 200px; }
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    z-index: 200;
+    padding: 6px 0 env(safe-area-inset-bottom, 6px);
+  }
+  .bottom-nav-inner { display: flex; justify-content: space-around; align-items: stretch; }
+  .bnav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 3px; padding: 6px 4px;
+    cursor: pointer; border: none; background: none;
+    font-family: 'Sarabun', sans-serif;
+    color: var(--text-muted); font-size: 10px; font-weight: 600;
+    transition: color 0.18s; position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bnav-item .bnav-icon { font-size: 22px; line-height: 1; }
+  .bnav-item.active { color: var(--navy); }
+  .bnav-icon-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .bnav-item.active .bnav-icon-wrap::after {
+    content: '';
+    position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+    width: 32px; height: 3px; border-radius: 0 0 3px 3px;
+    background: var(--gold);
+  }
+  .bnav-badge {
+    position: absolute; top: -4px; right: -8px;
+    background: var(--red); color: white;
+    font-size: 9px; font-weight: 700;
+    padding: 1px 4px; border-radius: 8px; min-width: 16px; text-align: center;
+  }
+  /* FAB */
+  .fab {
+    display: none;
+    position: fixed; bottom: 76px; right: 18px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--gold); color: var(--navy);
+    font-size: 26px; font-weight: 700;
+    border: none; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(201,168,76,0.45);
+    z-index: 150; align-items: center; justify-content: center;
+    transition: transform 0.18s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fab:active { transform: scale(0.93); }
+  /* MOBILE CARD LIST */
+  .mobile-card-list { display: none; }
+  .m-card {
+    background: var(--white); border-radius: 12px;
+    border: 1px solid var(--border); padding: 14px 16px;
+    margin-bottom: 10px; box-shadow: 0 1px 6px rgba(27,43,75,0.07);
+  }
+  .m-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
+  .m-card-name { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .m-card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .m-card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .m-card-meta-item { font-size: 12px; color: var(--text-muted); }
+  .m-card-actions { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .m-card-actions .btn { flex: 1; justify-content: center; padding: 8px; font-size: 13px; }
+  .m-card-note {
+    font-size: 12px; color: var(--orange); background: var(--orange-light);
+    border-radius: 6px; padding: 5px 10px; margin-top: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  @media (max-width: 640px) {
+    .sidebar    { display: none !important; }
+    .main       { margin-left: 0; padding-bottom: 72px; }
+    .page       { padding: 12px 14px; }
+    .topbar     { padding: 0 14px; height: 52px; }
+    .topbar-title { font-size: 16px; }
+    .topbar-actions .btn-outline { display: none; }
+    .stat-grid  { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-card  { padding: 14px 12px; border-radius: 10px; }
+    .stat-value { font-size: 22px; }
+    .stat-icon  { font-size: 22px; }
+    .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+    #page-dashboard > div:last-child { grid-template-columns: 1fr !important; }
+    .card .data-table { display: none; }
+    .mobile-card-list { display: block; padding: 10px 14px 4px; }
+    .bottom-nav { display: block; }
+    .fab        { display: flex; }
+    .modal-overlay { align-items: flex-end; }
+    .modal {
+      width: 100% !important; max-width: 100% !important;
+      border-radius: 20px 20px 0 0;
+      max-height: 92vh;
+    }
+    .modal-header { border-radius: 20px 20px 0 0; padding: 18px 20px 14px; }
+    .modal-body   { padding: 16px 20px; }
+    .modal-footer { padding: 12px 20px 18px; }
+    .search-bar { gap: 8px; }
+    .search-bar .filter-select { min-width: 0; flex: 1; font-size: 13px; }
+    .tab-bar { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+    .tab-btn  { white-space: nowrap; font-size: 13px; padding: 10px 14px; }
+    .renewal-item { padding: 12px 14px; gap: 10px; }
+    .renewal-days { min-width: 46px; height: 46px; border-radius: 10px; }
+    .renewal-days .days-num { font-size: 17px; }
+    #toast { bottom: 82px; right: 14px; left: 14px; font-size: 13px; }
+    .step-line { min-width: 28px; }
+    .card-body { padding: 0; }
+    .search-bar .btn-primary { white-space: nowrap; }
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+
+  .progress-bar-wrap { height: 6px; background: var(--border); border-radius: 3px; margin-top: 8px; }
+  .progress-bar { height: 100%; border-radius: 3px; background: var(--gold); }
+
+  /* ─── STEP INDICATOR ─────────────────────────── */
+  .step-indicator {
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px; padding: 0 12px;
+  }
+  .step-item { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .step-dot {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--border); color: var(--text-muted);
+    font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s; border: 2px solid var(--border);
+  }
+  .step-item.active .step-dot { background: var(--navy); color: white; border-color: var(--navy); }
+  .step-item.done .step-dot   { background: var(--green); color: white; border-color: var(--green); }
+  .step-label { font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; transition: color 0.25s; }
+  .step-item.active .step-label { color: var(--navy); }
+  .step-item.done .step-label   { color: var(--green); }
+  .step-line {
+    flex: 1; height: 2px; background: var(--border);
+    margin: 0 8px; margin-bottom: 20px;
+    min-width: 60px; max-width: 120px; transition: background 0.25s;
+  }
+  .step-line.done { background: var(--green); }
+
+  /* ─── BANNERS ─────────────────────────────────── */
+  .found-customer-banner {
+    background: var(--green-light); border: 1.5px solid #a8dfc0;
+    border-radius: 10px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .found-customer-banner .fc-icon {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--green); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .found-customer-banner .fc-name { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .found-customer-banner .fc-meta { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+  .found-customer-banner .fc-policies { margin-left: auto; text-align: right; font-size: 12px; color: var(--text-muted); }
+  .found-customer-banner .fc-policies strong { display: block; font-size: 22px; color: var(--navy); font-weight: 700; line-height: 1; }
+  .new-customer-banner {
+    background: var(--orange-light); border: 1.5px solid #f5c890;
+    border-radius: 10px; padding: 13px 18px;
+    display: flex; align-items: center; gap: 12px; color: var(--orange);
+  }
+  .id-result-found {
+    background: var(--green-light); border: 1.5px solid #a8dfc0;
+    border-radius: 10px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 12px; cursor: pointer; transition: box-shadow 0.18s;
+  }
+  .id-result-found:hover { box-shadow: 0 2px 12px rgba(30,126,78,0.15); }
+  .id-result-found .irf-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--green); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .id-result-found .irf-name { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .id-result-found .irf-meta { font-size: 13px; color: var(--text-muted); }
+  .id-result-found .irf-arrow { margin-left: auto; font-size: 20px; color: var(--green); }
+  .id-result-notfound {
+    background: var(--red-light); border: 1.5px solid #f5b8b0;
+    border-radius: 10px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 12px;
+    color: var(--red); font-weight: 600; font-size: 14px; margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── SIDEBAR ───────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🛡️</div>
+    <h1>ระบบจัดการประกันภัย</h1>
+    <p>Insurance CRM</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">เมนูหลัก</div>
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">📊</span> แดชบอร์ด
+    </div>
+    <div class="nav-item" onclick="navigate('customers')">
+      <span class="nav-icon">👥</span> ลูกค้า
+    </div>
+    <div class="nav-item" onclick="navigate('policies')">
+      <span class="nav-icon">📋</span> กรมธรรม์
+    </div>
+    <div class="nav-section-label" style="margin-top:12px">การแจ้งเตือน</div>
+    <div class="nav-item" onclick="navigate('renewals')">
+      <span class="nav-icon">🔔</span> ต่ออายุ
+      <span class="nav-badge" id="renewalBadge">0</span>
+    </div>
+    <div class="nav-section-label" style="margin-top:12px">เครื่องมือ</div>
+    <div class="nav-item" onclick="exportAllExcel()">
+      <span class="nav-icon">📤</span> Export Excel
+    </div>
+  </div>
+</nav>
+
+<!-- ─── BOTTOM NAV (mobile) ─────────────────── -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="bnav-item active" id="bnav-dashboard" onclick="navigate('dashboard')">
+      <div class="bnav-icon-wrap"><span class="bnav-icon">📊</span></div>
+      <span>แดชบอร์ด</span>
+    </button>
+    <button class="bnav-item" id="bnav-customers" onclick="navigate('customers')">
+      <div class="bnav-icon-wrap"><span class="bnav-icon">👥</span></div>
+      <span>ลูกค้า</span>
+    </button>
+    <button class="bnav-item" id="bnav-policies" onclick="navigate('policies')">
+      <div class="bnav-icon-wrap"><span class="bnav-icon">📋</span></div>
+      <span>กรมธรรม์</span>
+    </button>
+    <button class="bnav-item" id="bnav-renewals" onclick="navigate('renewals')">
+      <div class="bnav-icon-wrap">
+        <span class="bnav-icon">🔔</span>
+        <span class="bnav-badge" id="bnavBadge" style="display:none">0</span>
+      </div>
+      <span>ต่ออายุ</span>
+    </button>
+    <button class="bnav-item" id="bnav-export" onclick="exportAllExcel()">
+      <div class="bnav-icon-wrap"><span class="bnav-icon">📤</span></div>
+      <span>Export</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ─── FAB (mobile add button) ─────────────── -->
+<button class="fab" onclick="openAddModal()" id="fabBtn">+</button>
+
+<!-- ─── MAIN ───────────────────────────────────── -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="topbar-back hidden" id="topbarBack" onclick="navigate('dashboard')">‹</button>
+    <div class="topbar-title" id="pageTitle">แดชบอร์ด</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="exportAllExcel()">📤 Export Excel</button>
+      <button class="btn btn-gold btn-sm" onclick="openAddModal()">+ เพิ่มข้อมูล</button>
+    </div>
+  </div>
+
+  <!-- ─── PAGE: DASHBOARD ───────────────────── -->
+  <div class="page active" id="page-dashboard">
+    <div class="stat-grid" id="statGrid"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔔 ใกล้หมดอายุ (90 วัน)</div>
+          <button class="btn btn-outline btn-sm" onclick="navigate('renewals')">ดูทั้งหมด</button>
+        </div>
+        <div class="card-body" id="dashRenewals"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 กรมธรรม์ล่าสุด</div>
+        </div>
+        <div class="card-body" id="dashPolicies"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PAGE: CUSTOMERS ──────────────────── -->
+  <div class="page" id="page-customers">
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="ค้นหาชื่อ, เบอร์โทร, อีเมล..." id="customerSearch" oninput="renderCustomers()">
+      </div>
+      <button class="btn btn-primary" onclick="openCustomerModal()">+ เพิ่มลูกค้า</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <table class="data-table" id="customerTable">
+          <thead>
+            <tr>
+              <th>ชื่อ - นามสกุล</th>
+              <th>เบอร์โทร</th>
+              <th>อีเมล</th>
+              <th>วันเกิด</th>
+              <th>กรมธรรม์</th>
+              <th>หมายเหตุ</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="customerTbody"></tbody>
+        </table>
+        <div class="mobile-card-list" id="customerMobileList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PAGE: POLICIES ───────────────────── -->
+  <div class="page" id="page-policies">
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="ค้นหาเลขกรมธรรม์, ลูกค้า, บริษัท..." id="policySearch" oninput="renderPolicies()">
+      </div>
+      <select class="filter-select" id="typeFilter" onchange="renderPolicies()">
+        <option value="">ทุกประเภท</option>
+        <option value="ชีวิต">ประกันชีวิต</option>
+        <option value="รถยนต์">ประกันรถยนต์</option>
+        <option value="สุขภาพ">ประกันสุขภาพ</option>
+        <option value="อัคคีภัย">ประกันอัคคีภัย</option>
+        <option value="การเดินทาง">ประกันการเดินทาง</option>
+        <option value="อุบัติเหตุ">ประกันอุบัติเหตุ</option>
+        <option value="อื่นๆ">อื่นๆ</option>
+      </select>
+      <select class="filter-select" id="statusFilter" onchange="renderPolicies()">
+        <option value="">ทุกสถานะ</option>
+        <option value="active">ยังมีผล</option>
+        <option value="expiring">ใกล้หมดอายุ</option>
+        <option value="expired">หมดอายุ</option>
+      </select>
+      <button class="btn btn-primary" onclick="openPolicyModal()">+ เพิ่มกรมธรรม์</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <table class="data-table" id="policyTable">
+          <thead>
+            <tr>
+              <th>เลขกรมธรรม์</th>
+              <th>ลูกค้า</th>
+              <th>ประเภท</th>
+              <th>บริษัทประกัน</th>
+              <th>เบี้ยประกัน/ปี</th>
+              <th>วันสิ้นสุด</th>
+              <th>สถานะ</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="policyTbody"></tbody>
+        </table>
+        <div class="mobile-card-list" id="policyMobileList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PAGE: RENEWALS ───────────────────── -->
+  <div class="page" id="page-renewals">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="setRenewalTab(30,this)">🔴 ภายใน 30 วัน</button>
+      <button class="tab-btn" onclick="setRenewalTab(60,this)">🟠 ภายใน 60 วัน</button>
+      <button class="tab-btn" onclick="setRenewalTab(90,this)">🟡 ภายใน 90 วัน</button>
+      <button class="tab-btn" onclick="setRenewalTab(0,this)">⚫ หมดอายุแล้ว</button>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title" id="renewalTabTitle">รายการใกล้หมดอายุ</div>
+        <button class="btn btn-excel btn-sm" onclick="exportRenewalExcel()">📤 Export Excel</button>
+      </div>
+      <div class="card-body" id="renewalList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: CUSTOMER ───────────────────── -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="customerModalTitle">เพิ่มลูกค้าใหม่</h2>
+      <button class="modal-close" onclick="closeModal('customerModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label>ชื่อ *</label>
+          <input id="cFirstName" placeholder="ชื่อ">
+        </div>
+        <div class="form-group">
+          <label>นามสกุล *</label>
+          <input id="cLastName" placeholder="นามสกุล">
+        </div>
+        <div class="form-group">
+          <label>เบอร์โทรศัพท์</label>
+          <input id="cPhone" placeholder="08X-XXX-XXXX" type="tel">
+        </div>
+        <div class="form-group">
+          <label>อีเมล</label>
+          <input id="cEmail" placeholder="email@example.com" type="email">
+        </div>
+        <div class="form-group">
+          <label>วันเกิด</label>
+          <input id="cBirthdate" type="date">
+        </div>
+        <div class="form-group">
+          <label>เลขบัตรประชาชน</label>
+          <input id="cIdCard" placeholder="X-XXXX-XXXXX-XX-X" maxlength="17">
+        </div>
+        <div class="form-group">
+          <label>ที่อยู่</label>
+          <input id="cAddress" placeholder="ที่อยู่">
+        </div>
+        <div class="form-group">
+          <label>Line ID / Social</label>
+          <input id="cLine" placeholder="Line ID">
+        </div>
+        <div class="form-group full">
+          <label>หมายเหตุ</label>
+          <textarea id="cNote" placeholder="บันทึกข้อมูลเพิ่มเติม เช่น ความต้องการพิเศษ, ประวัติ, นิสัยลูกค้า..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('customerModal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">💾 บันทึกลูกค้า</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: POLICY (3-STEP) ─────────────── -->
+<div class="modal-overlay" id="policyModal">
+  <div class="modal" style="width:720px">
+    <div class="modal-header">
+      <h2 id="policyModalTitle">เพิ่มกรมธรรม์ใหม่</h2>
+      <button class="modal-close" onclick="closeModal('policyModal')">✕</button>
+    </div>
+    <div class="modal-body" style="padding-top:20px">
+
+      <!-- STEP INDICATOR -->
+      <div id="pStepIndicator" class="step-indicator">
+        <div class="step-item active" id="stepDot1">
+          <div class="step-dot">1</div>
+          <div class="step-label">ค้นหาลูกค้า</div>
+        </div>
+        <div class="step-line" id="stepLine1"></div>
+        <div class="step-item" id="stepDot2">
+          <div class="step-dot">2</div>
+          <div class="step-label">ข้อมูลลูกค้า</div>
+        </div>
+        <div class="step-line" id="stepLine2"></div>
+        <div class="step-item" id="stepDot3">
+          <div class="step-dot">3</div>
+          <div class="step-label">กรมธรรม์</div>
+        </div>
+      </div>
+
+      <!-- ── STEP 1: ID CARD LOOKUP ── -->
+      <div id="pStep1">
+        <div style="max-width:420px;margin:28px auto 0">
+          <div class="form-group" style="margin-bottom:16px">
+            <label>เลขบัตรประชาชน *</label>
+            <div style="display:flex;gap:10px;align-items:center">
+              <input id="pIdCardInput" placeholder="X-XXXX-XXXXX-XX-X" maxlength="17"
+                style="font-size:17px;letter-spacing:1px;font-weight:600"
+                oninput="formatIdCard(this)" onkeydown="if(event.key==='Enter') checkIdCard()">
+              <button class="btn btn-primary" onclick="checkIdCard()" style="white-space:nowrap">ตรวจสอบ</button>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:5px">กรอก 13 หลัก แล้วกด Enter หรือ "ตรวจสอบ"</div>
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px">
+              <span style="font-size:12px;color:var(--text-muted)">หรือ</span>
+              <button class="btn btn-outline" onclick="goToNewCustomer('')" style="font-size:13px;gap:6px">
+                ➕ เพิ่มลูกค้าใหม่เลย
+              </button>
+              <span style="font-size:12px;color:var(--text-muted)">(ไม่ต้องกรอกบัตรประชาชน)</span>
+            </div>
+          </div>
+          <div id="pIdCardResult"></div>
+        </div>
+      </div>
+
+      <!-- ── STEP 2: NEW CUSTOMER FORM ── -->
+      <div id="pStep2" style="display:none">
+        <div class="new-customer-banner">
+          <span style="font-size:18px">➕</span>
+          <div>
+            <div style="font-weight:700;font-size:14px">ไม่พบประวัติลูกค้า — กรอกข้อมูลใหม่</div>
+            <div style="font-size:12px;color:var(--text-muted)">ลูกค้าจะถูกบันทึกอัตโนมัติพร้อมกับกรมธรรม์</div>
+          </div>
+        </div>
+        <div class="form-grid form-grid-2" style="margin-top:16px">
+          <div class="form-group">
+            <label>ชื่อ *</label>
+            <input id="pNewFirstName" placeholder="ชื่อ">
+          </div>
+          <div class="form-group">
+            <label>นามสกุล *</label>
+            <input id="pNewLastName" placeholder="นามสกุล">
+          </div>
+          <div class="form-group">
+            <label>เบอร์โทรศัพท์</label>
+            <input id="pNewPhone" placeholder="08X-XXX-XXXX" type="tel">
+          </div>
+          <div class="form-group">
+            <label>อีเมล</label>
+            <input id="pNewEmail" placeholder="email@example.com" type="email">
+          </div>
+          <div class="form-group">
+            <label>วันเกิด</label>
+            <input id="pNewBirthdate" type="date">
+          </div>
+          <div class="form-group">
+            <label>Line ID</label>
+            <input id="pNewLine" placeholder="Line ID">
+          </div>
+          <div class="form-group full">
+            <label>ที่อยู่</label>
+            <input id="pNewAddress" placeholder="ที่อยู่">
+          </div>
+          <div class="form-group full">
+            <label>หมายเหตุลูกค้า</label>
+            <textarea id="pNewNote" placeholder="บันทึกข้อมูลเพิ่มเติม..." style="min-height:60px"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 3: POLICY FORM ── -->
+      <div id="pStep3" style="display:none">
+        <div id="pCustomerConfirmedBanner" class="found-customer-banner"></div>
+        <div class="form-grid form-grid-2" style="margin-top:16px">
+          <div class="form-group">
+            <label>เลขกรมธรรม์ *</label>
+            <input id="pNumber" placeholder="เลขกรมธรรม์">
+          </div>
+          <div class="form-group">
+            <label>ประเภทประกัน *</label>
+            <select id="pType">
+              <option value="">-- เลือกประเภท --</option>
+              <option value="ชีวิต">🔵 ประกันชีวิต</option>
+              <option value="รถยนต์">🟢 ประกันรถยนต์</option>
+              <option value="สุขภาพ">🟠 ประกันสุขภาพ</option>
+              <option value="อัคคีภัย">🔴 ประกันอัคคีภัย</option>
+              <option value="การเดินทาง">🟣 ประกันการเดินทาง</option>
+              <option value="อุบัติเหตุ">🩵 ประกันอุบัติเหตุ</option>
+              <option value="อื่นๆ">⚪ อื่นๆ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>บริษัทประกัน *</label>
+            <input id="pCompany" placeholder="ชื่อบริษัท">
+          </div>
+          <div class="form-group">
+            <label>แผน / แบบประกัน</label>
+            <input id="pPlan" placeholder="ชื่อแผนประกัน">
+          </div>
+          <div class="form-group">
+            <label>ทุนประกัน (บาท)</label>
+            <input id="pSumInsured" type="number" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>เบี้ยประกัน/ปี (บาท) *</label>
+            <input id="pPremium" type="number" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>วันเริ่มต้น *</label>
+            <input id="pStartDate" type="date">
+          </div>
+          <div class="form-group">
+            <label>วันสิ้นสุด *</label>
+            <input id="pEndDate" type="date">
+          </div>
+          <div class="form-group">
+            <label>ค่าคอมมิชชั่น (บาท)</label>
+            <input id="pCommission" type="number" placeholder="0.00">
+          </div>
+          <div class="form-group"></div>
+          <div class="form-group full">
+            <label>หมายเหตุกรมธรรม์</label>
+            <textarea id="pNote" placeholder="บันทึกเงื่อนไขพิเศษ, รายละเอียดความคุ้มครอง, ข้อยกเว้น..."></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <div class="modal-footer" id="pModalFooter">
+      <button class="btn btn-outline" onclick="closeModal('policyModal')">ยกเลิก</button>
+      <!-- footer buttons injected by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: VIEW CUSTOMER ──────────────── -->
+<div class="modal-overlay" id="viewCustomerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="viewCustomerName">รายละเอียดลูกค้า</h2>
+      <button class="modal-close" onclick="closeModal('viewCustomerModal')">✕</button>
+    </div>
+    <div class="modal-body" id="viewCustomerBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('viewCustomerModal')">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: VIEW POLICY ────────────────── -->
+<div class="modal-overlay" id="viewPolicyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="viewPolicyTitle">รายละเอียดกรมธรรม์</h2>
+      <button class="modal-close" onclick="closeModal('viewPolicyModal')">✕</button>
+    </div>
+    <div class="modal-body" id="viewPolicyBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('viewPolicyModal')">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TOAST ────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+// ─── DATA STORE ─────────────────────────────────────────────────────────
+let customers = JSON.parse(localStorage.getItem('ins_customers') || '[]');
+let policies  = JSON.parse(localStorage.getItem('ins_policies')  || '[]');
+
+function save() {
+  localStorage.setItem('ins_customers', JSON.stringify(customers));
+  localStorage.setItem('ins_policies',  JSON.stringify(policies));
+}
+
+// ─── SEEDS (demo) ────────────────────────────────────────────────────────
+function seed() {
+  if (customers.length) return;
+  customers = [
+    { id:'c1', firstName:'สมชาย', lastName:'ใจดี', phone:'081-234-5678', email:'somchai@email.com', birthdate:'1985-03-15', idCard:'1-1001-00001-11-1', address:'กรุงเทพฯ', line:'somchai_line', note:'ลูกค้าเก่า ซื้อทุกปี ชอบประกันชีวิต' },
+    { id:'c2', firstName:'สุดา', lastName:'มีทรัพย์', phone:'089-876-5432', email:'suda@email.com', birthdate:'1990-07-22', idCard:'1-1001-00002-22-2', address:'เชียงใหม่', line:'', note:'สนใจต่อประกันสุขภาพ ควรโทรก่อนวันเกิด' },
+    { id:'c3', firstName:'วิทยา', lastName:'รักสบาย', phone:'062-111-2222', email:'', birthdate:'1978-11-08', idCard:'', address:'ขอนแก่น', line:'', note:'' },
+  ];
+  const today = new Date();
+  const fmt = d => d.toISOString().split('T')[0];
+  const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+  policies = [
+    { id:'p1', customerId:'c1', number:'LIF-2024-0001', type:'ชีวิต', company:'เมืองไทยประกันชีวิต', plan:'วางใจ20', sumInsured:1000000, premium:18000, commission:3600, startDate:'2024-01-01', endDate: fmt(addDays(today,20)), note:'ชำระรายปี ครบกำหนดทุกต้นปี' },
+    { id:'p2', customerId:'c2', number:'HLT-2024-0022', type:'สุขภาพ', company:'อลิอันซ์ อยุธยา', plan:'เฮลธ์แคร์ พลัส', sumInsured:500000, premium:12000, commission:2400, startDate:'2024-03-01', endDate: fmt(addDays(today,45)), note:'' },
+    { id:'p3', customerId:'c1', number:'CAR-2024-0055', type:'รถยนต์', company:'วิริยะประกันภัย', plan:'ประเภท 1', sumInsured:800000, premium:22000, commission:2200, startDate:'2024-06-01', endDate: fmt(addDays(today,75)), note:'รถ Honda Civic ทะเบียน กข-1234' },
+    { id:'p4', customerId:'c3', number:'ACC-2023-0080', type:'อุบัติเหตุ', company:'กรุงเทพประกันภัย', plan:'PA Plus', sumInsured:300000, premium:3500, commission:700, startDate:'2023-08-01', endDate: fmt(addDays(today,-10)), note:'หมดอายุแล้ว ยังไม่ต่อ' },
+  ];
+  save();
+}
+seed();
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────
+function uid() { return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2); }
+
+function formatDate(d) {
+  if (!d) return '-';
+  const [y,m,dd] = d.split('-');
+  return `${dd}/${m}/${parseInt(y)+543}`;
+}
+
+function formatNum(n) {
+  if (!n && n!==0) return '-';
+  return parseFloat(n).toLocaleString('th-TH');
+}
+
+function daysUntil(dateStr) {
+  const end = new Date(dateStr); end.setHours(0,0,0,0);
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.ceil((end - now) / 86400000);
+}
+
+function getPolicyStatus(p) {
+  const d = daysUntil(p.endDate);
+  if (d < 0)  return 'expired';
+  if (d <= 30) return 'expiring';
+  return 'active';
+}
+
+function getStatusBadge(status) {
+  if (status === 'expired')  return '<span class="badge badge-expired">หมดอายุ</span>';
+  if (status === 'expiring') return '<span class="badge badge-expiring">ใกล้หมดอายุ</span>';
+  return '<span class="badge badge-active">ยังมีผล</span>';
+}
+
+function getTypeBadge(type) {
+  const map = {
+    'ชีวิต':'badge-life','รถยนต์':'badge-car','สุขภาพ':'badge-health',
+    'อัคคีภัย':'badge-fire','การเดินทาง':'badge-travel','อุบัติเหตุ':'badge-accident'
+  };
+  return `<span class="badge ${map[type]||'badge-other'}">${type}</span>`;
+}
+
+function getCustomerName(id) {
+  const c = customers.find(x=>x.id===id);
+  return c ? c.firstName + ' ' + c.lastName : '-';
+}
+
+function getCustomerPolicies(id) {
+  return policies.filter(p => p.customerId === id);
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────
+let currentRenewalDays = 30;
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const titles = { dashboard:'แดชบอร์ด', customers:'จัดการลูกค้า', policies:'กรมธรรม์ทั้งหมด', renewals:'แจ้งเตือนการต่ออายุ' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  const items = document.querySelectorAll('.nav-item');
+  items.forEach(i => { if (i.textContent.includes(titles[page]?.slice(0,4)||page)) i.classList.add('active'); });
+  // sync bottom nav
+  ['dashboard','customers','policies','renewals','export'].forEach(k => {
+    const el = document.getElementById('bnav-' + k);
+    if (el) el.classList.toggle('active', k === page);
+  });
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'customers') renderCustomers();
+  if (page === 'policies')  renderPolicies();
+  if (page === 'renewals')  renderRenewalList();
+  // show/hide back button on mobile
+  const backBtn = document.getElementById('topbarBack');
+  if (backBtn) backBtn.classList.toggle('hidden', page === 'dashboard');
+}
+
+function openAddModal() {
+  const page = document.querySelector('.page.active').id.replace('page-','');
+  if (page === 'customers' || page === 'dashboard') openCustomerModal();
+  else openPolicyModal();
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const total = customers.length;
+  const active = policies.filter(p => getPolicyStatus(p) === 'active').length;
+  const expiring = policies.filter(p => getPolicyStatus(p) === 'expiring').length;
+  const expired = policies.filter(p => getPolicyStatus(p) === 'expired').length;
+  const totalPremium = policies.reduce((s,p) => s + (parseFloat(p.premium)||0), 0);
+  const totalCommission = policies.reduce((s,p) => s + (parseFloat(p.commission)||0), 0);
+
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-label">ลูกค้าทั้งหมด</div>
+      <div class="stat-value">${total}</div>
+      <div class="stat-sub">ราย</div>
+    </div>
+    <div class="stat-card success">
+      <div class="stat-icon">📋</div>
+      <div class="stat-label">กรมธรรม์ที่ยังมีผล</div>
+      <div class="stat-value">${active}</div>
+      <div class="stat-sub">จากทั้งหมด ${policies.length} ฉบับ</div>
+    </div>
+    <div class="stat-card warning">
+      <div class="stat-icon">🔔</div>
+      <div class="stat-label">ใกล้หมดอายุ (30 วัน)</div>
+      <div class="stat-value">${expiring}</div>
+      <div class="stat-sub">ต้องติดตาม</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">ค่าคอมมิชชั่นรวม</div>
+      <div class="stat-value">${formatNum(totalCommission)}</div>
+      <div class="stat-sub">บาท / เบี้ยรวม ${formatNum(totalPremium)} บาท</div>
+    </div>
+  `;
+
+  updateBadge();
+
+  // dash renewals
+  const upcoming = policies
+    .filter(p => { const d=daysUntil(p.endDate); return d >= 0 && d <= 90; })
+    .sort((a,b) => daysUntil(a.endDate) - daysUntil(b.endDate))
+    .slice(0,5);
+
+  const renewalHtml = upcoming.length ? upcoming.map(p => renewalRow(p)).join('') :
+    '<div class="empty-state"><div class="empty-icon">✅</div><p>ไม่มีกรมธรรม์ใกล้หมดอายุ</p></div>';
+  document.getElementById('dashRenewals').innerHTML = renewalHtml;
+
+  // dash policies
+  const recentPolicies = [...policies].sort((a,b)=>b.id.localeCompare(a.id)).slice(0,5);
+  const polHtml = recentPolicies.length ? `
+    <table class="data-table">
+      <thead><tr><th>ลูกค้า</th><th>ประเภท</th><th>บริษัท</th><th>สถานะ</th></tr></thead>
+      <tbody>${recentPolicies.map(p=>`
+        <tr>
+          <td>${getCustomerName(p.customerId)}</td>
+          <td>${getTypeBadge(p.type)}</td>
+          <td>${p.company}</td>
+          <td>${getStatusBadge(getPolicyStatus(p))}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` :
+    '<div class="empty-state"><div class="empty-icon">📋</div><p>ยังไม่มีกรมธรรม์</p></div>';
+  document.getElementById('dashPolicies').innerHTML = polHtml;
+}
+
+function updateBadge() {
+  const cnt = policies.filter(p => { const d=daysUntil(p.endDate); return d >= 0 && d <= 30; }).length;
+  document.getElementById('renewalBadge').textContent = cnt;
+  const bb = document.getElementById('bnavBadge');
+  if (bb) { bb.textContent = cnt; bb.style.display = cnt > 0 ? '' : 'none'; }
+}
+
+function renewalRow(p) {
+  const d = daysUntil(p.endDate);
+  const cls = d <= 7 ? 'urgent' : d <= 30 ? 'warning' : 'normal';
+  return `
+    <div class="renewal-item">
+      <div class="renewal-days ${cls}">
+        <div class="days-num">${d}</div>
+        <div class="days-label">วัน</div>
+      </div>
+      <div class="renewal-info">
+        <div class="renewal-name">${getCustomerName(p.customerId)}</div>
+        <div class="renewal-meta">${getTypeBadge(p.type)} · ${p.company} · ${p.number}</div>
+      </div>
+      <div>
+        <div class="renewal-date">สิ้นสุด ${formatDate(p.endDate)}</div>
+        <div style="font-size:13px;color:var(--text-muted);text-align:right">${formatNum(p.premium)} บาท</div>
+      </div>
+    </div>`;
+}
+
+// ─── CUSTOMERS ────────────────────────────────────────────────────────────
+function renderCustomers() {
+  const q = (document.getElementById('customerSearch')?.value||'').toLowerCase();
+  const filtered = customers.filter(c =>
+    (c.firstName+' '+c.lastName).toLowerCase().includes(q) ||
+    (c.phone||'').includes(q) ||
+    (c.email||'').toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('customerTbody');
+  const mlist = document.getElementById('customerMobileList');
+  if (!filtered.length) {
+    const empty = `<div class="empty-state"><div class="empty-icon">👥</div><p>${q?'ไม่พบลูกค้า':'ยังไม่มีลูกค้า กด "+ เพิ่มลูกค้า" เพื่อเริ่มต้น'}</p></div>`;
+    tbody.innerHTML = `<tr><td colspan="7">${empty}</td></tr>`;
+    if (mlist) mlist.innerHTML = empty;
+    return;
+  }
+  tbody.innerHTML = filtered.map(c => {
+    const pols = getCustomerPolicies(c.id);
+    return `
+      <tr>
+        <td><strong>${c.firstName} ${c.lastName}</strong></td>
+        <td>${c.phone||'-'}</td>
+        <td>${c.email||'-'}</td>
+        <td>${formatDate(c.birthdate)}</td>
+        <td><span class="badge badge-active" style="cursor:pointer" onclick="navigate('policies')">${pols.length} ฉบับ</span></td>
+        <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${c.note||''}">${c.note||'-'}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-outline btn-sm" onclick="viewCustomer('${c.id}')">👁️ ดู</button>
+            <button class="btn btn-success btn-sm" onclick="editCustomer('${c.id}')">✏️ แก้ไข</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+  // mobile cards
+  if (mlist) {
+    mlist.innerHTML = filtered.map(c => {
+      const pols = getCustomerPolicies(c.id);
+      return `
+        <div class="m-card">
+          <div class="m-card-top">
+            <div>
+              <div class="m-card-name">${c.firstName} ${c.lastName}</div>
+              <div class="m-card-sub">📞 ${c.phone||'-'}</div>
+            </div>
+            <span class="badge badge-active">${pols.length} ฉบับ</span>
+          </div>
+          <div class="m-card-meta">
+            ${c.email ? `<span class="m-card-meta-item">✉️ ${c.email}</span>` : ''}
+            ${c.birthdate ? `<span class="m-card-meta-item">🎂 ${formatDate(c.birthdate)}</span>` : ''}
+            ${c.line ? `<span class="m-card-meta-item">💬 ${c.line}</span>` : ''}
+          </div>
+          ${c.note ? `<div class="m-card-note">📝 ${c.note}</div>` : ''}
+          <div class="m-card-actions">
+            <button class="btn btn-outline" onclick="viewCustomer('${c.id}')">👁️ ดู</button>
+            <button class="btn btn-success" onclick="editCustomer('${c.id}')">✏️ แก้ไข</button>
+            <button class="btn btn-danger" onclick="deleteCustomer('${c.id}')">🗑️</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+let editingCustomerId = null;
+
+function openCustomerModal(id) {
+  editingCustomerId = id || null;
+  const modal = document.getElementById('customerModal');
+  if (id) {
+    const c = customers.find(x=>x.id===id);
+    document.getElementById('customerModalTitle').textContent = 'แก้ไขข้อมูลลูกค้า';
+    document.getElementById('cFirstName').value = c.firstName||'';
+    document.getElementById('cLastName').value  = c.lastName||'';
+    document.getElementById('cPhone').value     = c.phone||'';
+    document.getElementById('cEmail').value     = c.email||'';
+    document.getElementById('cBirthdate').value = c.birthdate||'';
+    document.getElementById('cIdCard').value    = c.idCard||'';
+    document.getElementById('cAddress').value   = c.address||'';
+    document.getElementById('cLine').value      = c.line||'';
+    document.getElementById('cNote').value      = c.note||'';
+  } else {
+    document.getElementById('customerModalTitle').textContent = 'เพิ่มลูกค้าใหม่';
+    ['cFirstName','cLastName','cPhone','cEmail','cBirthdate','cIdCard','cAddress','cLine','cNote']
+      .forEach(id => document.getElementById(id).value = '');
+  }
+  modal.classList.add('open');
+}
+
+function editCustomer(id) { openCustomerModal(id); }
+
+function saveCustomer() {
+  const fn = document.getElementById('cFirstName').value.trim();
+  const ln = document.getElementById('cLastName').value.trim();
+  if (!fn || !ln) { showToast('กรุณากรอกชื่อและนามสกุล','error'); return; }
+  const data = {
+    firstName: fn, lastName: ln,
+    phone:     document.getElementById('cPhone').value.trim(),
+    email:     document.getElementById('cEmail').value.trim(),
+    birthdate: document.getElementById('cBirthdate').value,
+    idCard:    document.getElementById('cIdCard').value.trim(),
+    address:   document.getElementById('cAddress').value.trim(),
+    line:      document.getElementById('cLine').value.trim(),
+    note:      document.getElementById('cNote').value.trim(),
+  };
+  if (editingCustomerId) {
+    const idx = customers.findIndex(c=>c.id===editingCustomerId);
+    customers[idx] = { ...customers[idx], ...data };
+    showToast('✅ แก้ไขข้อมูลลูกค้าสำเร็จ','success');
+  } else {
+    customers.push({ id: uid(), ...data });
+    showToast('✅ เพิ่มลูกค้าสำเร็จ','success');
+  }
+  save(); closeModal('customerModal');
+  renderCustomers(); renderDashboard();
+}
+
+function deleteCustomer(id) {
+  if (!confirm('ลบลูกค้าคนนี้? กรมธรรม์ที่เกี่ยวข้องจะถูกลบด้วย')) return;
+  customers = customers.filter(c=>c.id!==id);
+  policies  = policies.filter(p=>p.customerId!==id);
+  save(); renderCustomers(); renderDashboard();
+  showToast('ลบลูกค้าแล้ว');
+}
+
+function viewCustomer(id) {
+  const c = customers.find(x=>x.id===id);
+  const pols = getCustomerPolicies(id);
+  document.getElementById('viewCustomerName').textContent = c.firstName + ' ' + c.lastName;
+  document.getElementById('viewCustomerBody').innerHTML = `
+    <div class="detail-section">
+      <h3>ข้อมูลส่วนตัว</h3>
+      <div class="detail-grid">
+        <div class="detail-row"><div class="detail-label">ชื่อ-นามสกุล</div><div class="detail-value">${c.firstName} ${c.lastName}</div></div>
+        <div class="detail-row"><div class="detail-label">เบอร์โทร</div><div class="detail-value">${c.phone||'-'}</div></div>
+        <div class="detail-row"><div class="detail-label">อีเมล</div><div class="detail-value">${c.email||'-'}</div></div>
+        <div class="detail-row"><div class="detail-label">วันเกิด</div><div class="detail-value">${formatDate(c.birthdate)}</div></div>
+        <div class="detail-row"><div class="detail-label">เลขบัตร</div><div class="detail-value">${c.idCard||'-'}</div></div>
+        <div class="detail-row"><div class="detail-label">Line ID</div><div class="detail-value">${c.line||'-'}</div></div>
+        <div class="detail-row" style="grid-column:1/-1"><div class="detail-label">ที่อยู่</div><div class="detail-value">${c.address||'-'}</div></div>
+        ${c.note?`<div class="detail-row" style="grid-column:1/-1"><div class="detail-label">หมายเหตุ</div><div class="detail-value" style="color:var(--orange);white-space:pre-wrap">${c.note}</div></div>`:''}
+      </div>
+    </div>
+    <div class="detail-section">
+      <h3>กรมธรรม์ (${pols.length} ฉบับ)</h3>
+      ${pols.length ? `<table class="data-table">
+        <thead><tr><th>เลขที่</th><th>ประเภท</th><th>บริษัท</th><th>เบี้ย</th><th>สิ้นสุด</th><th>สถานะ</th></tr></thead>
+        <tbody>${pols.map(p=>`
+          <tr>
+            <td>${p.number}</td>
+            <td>${getTypeBadge(p.type)}</td>
+            <td>${p.company}</td>
+            <td>${formatNum(p.premium)}</td>
+            <td>${formatDate(p.endDate)}</td>
+            <td>${getStatusBadge(getPolicyStatus(p))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<p style="color:var(--text-muted)">ยังไม่มีกรมธรรม์</p>'}
+    </div>`;
+  document.getElementById('viewCustomerModal').classList.add('open');
+}
+
+// ─── POLICIES ─────────────────────────────────────────────────────────────
+function renderPolicies() {
+  const q   = (document.getElementById('policySearch')?.value||'').toLowerCase();
+  const typ = document.getElementById('typeFilter')?.value||'';
+  const sts = document.getElementById('statusFilter')?.value||'';
+  const filtered = policies.filter(p => {
+    const name = getCustomerName(p.customerId).toLowerCase();
+    const matchQ = !q || p.number.toLowerCase().includes(q) || name.includes(q) || p.company.toLowerCase().includes(q);
+    const matchT = !typ || p.type === typ;
+    const matchS = !sts || getPolicyStatus(p) === sts;
+    return matchQ && matchT && matchS;
+  });
+  const tbody = document.getElementById('policyTbody');
+  const mlist = document.getElementById('policyMobileList');
+  if (!filtered.length) {
+    const empty = `<div class="empty-state"><div class="empty-icon">📋</div><p>ไม่พบกรมธรรม์</p></div>`;
+    tbody.innerHTML = `<tr><td colspan="8">${empty}</td></tr>`;
+    if (mlist) mlist.innerHTML = empty;
+    return;
+  }
+  tbody.innerHTML = filtered.map(p => `
+    <tr>
+      <td><strong>${p.number}</strong></td>
+      <td>${getCustomerName(p.customerId)}</td>
+      <td>${getTypeBadge(p.type)}</td>
+      <td>${p.company}</td>
+      <td><strong>${formatNum(p.premium)}</strong></td>
+      <td>${formatDate(p.endDate)}</td>
+      <td>${getStatusBadge(getPolicyStatus(p))}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="viewPolicy('${p.id}')">👁️</button>
+          <button class="btn btn-success btn-sm" onclick="editPolicy('${p.id}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePolicy('${p.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+  // mobile cards
+  if (mlist) {
+    mlist.innerHTML = filtered.map(p => {
+      const d = daysUntil(p.endDate);
+      const status = getPolicyStatus(p);
+      return `
+        <div class="m-card">
+          <div class="m-card-top">
+            <div>
+              <div class="m-card-name">${p.number}</div>
+              <div class="m-card-sub">${getCustomerName(p.customerId)}</div>
+            </div>
+            ${getStatusBadge(status)}
+          </div>
+          <div class="m-card-meta">
+            <span class="m-card-meta-item">${getTypeBadge(p.type)}</span>
+            <span class="m-card-meta-item">🏢 ${p.company}</span>
+          </div>
+          <div class="m-card-meta" style="margin-top:6px">
+            <span class="m-card-meta-item">💰 เบี้ย ${formatNum(p.premium)} บาท</span>
+            <span class="m-card-meta-item">📅 สิ้นสุด ${formatDate(p.endDate)}</span>
+          </div>
+          ${p.note ? `<div class="m-card-note">📝 ${p.note}</div>` : ''}
+          <div class="m-card-actions">
+            <button class="btn btn-outline" onclick="viewPolicy('${p.id}')">👁️ ดู</button>
+            <button class="btn btn-success" onclick="editPolicy('${p.id}')">✏️ แก้ไข</button>
+            <button class="btn btn-danger" onclick="deletePolicy('${p.id}')">🗑️</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+// ─── POLICY MODAL — 3-STEP STATE ────────────────────────────────────────
+let editingPolicyId  = null;
+let policyStep       = 1;        // 1 | 2 | 3
+let pResolvedCustId  = null;     // customerId confirmed at step 2/3
+let pIsNewCustomer   = false;    // true = step 2 is new-customer form
+
+function openPolicyModal(id) {
+  editingPolicyId = id || null;
+  if (id) {
+    // Edit mode: skip straight to step 3, show customer label
+    const p = policies.find(x => x.id === id);
+    document.getElementById('policyModalTitle').textContent = 'แก้ไขกรมธรรม์';
+    pResolvedCustId = p.customerId;
+    pIsNewCustomer  = false;
+    // populate policy fields
+    document.getElementById('pNumber').value     = p.number||'';
+    document.getElementById('pType').value       = p.type||'';
+    document.getElementById('pCompany').value    = p.company||'';
+    document.getElementById('pPlan').value       = p.plan||'';
+    document.getElementById('pSumInsured').value = p.sumInsured||'';
+    document.getElementById('pPremium').value    = p.premium||'';
+    document.getElementById('pCommission').value = p.commission||'';
+    document.getElementById('pStartDate').value  = p.startDate||'';
+    document.getElementById('pEndDate').value    = p.endDate||'';
+    document.getElementById('pNote').value       = p.note||'';
+    goToStep(3);
+  } else {
+    document.getElementById('policyModalTitle').textContent = 'เพิ่มกรมธรรม์ใหม่';
+    pResolvedCustId = null;
+    pIsNewCustomer  = false;
+    document.getElementById('pIdCardInput').value = '';
+    document.getElementById('pIdCardResult').innerHTML = '';
+    ['pNumber','pType','pCompany','pPlan','pSumInsured','pPremium','pCommission','pStartDate','pEndDate','pNote']
+      .forEach(f => document.getElementById(f).value = '');
+    ['pNewFirstName','pNewLastName','pNewPhone','pNewEmail','pNewBirthdate','pNewLine','pNewAddress','pNewNote']
+      .forEach(f => document.getElementById(f).value = '');
+    goToStep(1);
+  }
+  document.getElementById('policyModal').classList.add('open');
+}
+
+function editPolicy(id) { openPolicyModal(id); }
+
+// ── Format ID card input X-XXXX-XXXXX-XX-X ──────────────────────────────
+function formatIdCard(el) {
+  let v = el.value.replace(/[^0-9]/g,'').slice(0,13);
+  let fmt = '';
+  if (v.length > 0)  fmt  = v.slice(0,1);
+  if (v.length > 1)  fmt += '-' + v.slice(1,5);
+  if (v.length > 5)  fmt += '-' + v.slice(5,10);
+  if (v.length > 10) fmt += '-' + v.slice(10,12);
+  if (v.length > 12) fmt += '-' + v.slice(12,13);
+  el.value = fmt;
+  // auto-check when 13 digits filled
+  if (v.length === 13) checkIdCard();
+}
+
+// ── Step 1 → check ID card ───────────────────────────────────────────────
+function checkIdCard() {
+  const raw = document.getElementById('pIdCardInput').value.replace(/[^0-9]/g,'');
+  if (raw.length < 13) { showToast('กรุณากรอกเลขบัตรประชาชนให้ครบ 13 หลัก','error'); return; }
+  const found = customers.find(c => c.idCard && c.idCard.replace(/[^0-9]/g,'') === raw);
+  const resultEl = document.getElementById('pIdCardResult');
+  if (found) {
+    const pols = getCustomerPolicies(found.id);
+    resultEl.innerHTML = `
+      <div class="id-result-found" onclick="confirmExistingCustomer('${found.id}')">
+        <div class="irf-icon">✅</div>
+        <div>
+          <div class="irf-name">${found.firstName} ${found.lastName}</div>
+          <div class="irf-meta">📞 ${found.phone||'-'} · กรมธรรม์ที่มีอยู่ ${pols.length} ฉบับ · คลิกเพื่อใช้ข้อมูลนี้</div>
+        </div>
+        <div class="irf-arrow">→</div>
+      </div>`;
+  } else {
+    resultEl.innerHTML = `
+      <div class="id-result-notfound">
+        ❌ ไม่พบประวัติลูกค้า — กรุณากรอกข้อมูลลูกค้าใหม่
+        <button class="btn btn-primary btn-sm" style="margin-left:auto;white-space:nowrap" onclick="goToNewCustomer('${raw}')">กรอกข้อมูลใหม่ →</button>
+      </div>`;
+  }
+}
+
+function confirmExistingCustomer(custId) {
+  pResolvedCustId = custId;
+  pIsNewCustomer  = false;
+  goToStep(3);
+}
+
+function goToNewCustomer(rawId) {
+  pIsNewCustomer = true;
+  pResolvedCustId = null;
+  // Pre-fill ID card in new-customer form
+  let fmt = '';
+  if (rawId.length >= 1)  fmt  = rawId.slice(0,1);
+  if (rawId.length >= 2)  fmt += '-' + rawId.slice(1,5);
+  if (rawId.length >= 6)  fmt += '-' + rawId.slice(5,10);
+  if (rawId.length >= 11) fmt += '-' + rawId.slice(10,12);
+  if (rawId.length >= 13) fmt += '-' + rawId.slice(12,13);
+  goToStep(2);
+}
+
+// ── Step navigation ──────────────────────────────────────────────────────
+function goToStep(n) {
+  policyStep = n;
+  document.getElementById('pStep1').style.display = n === 1 ? '' : 'none';
+  document.getElementById('pStep2').style.display = n === 2 ? '' : 'none';
+  document.getElementById('pStep3').style.display = n === 3 ? '' : 'none';
+
+  // Step indicator dots
+  const items = [
+    document.getElementById('stepDot1'),
+    document.getElementById('stepDot2'),
+    document.getElementById('stepDot3'),
+  ];
+  const lines = [
+    document.getElementById('stepLine1'),
+    document.getElementById('stepLine2'),
+  ];
+  items.forEach((el, i) => {
+    el.classList.remove('active','done');
+    if (i + 1 < n)      el.classList.add('done');
+    else if (i + 1 === n) el.classList.add('active');
+  });
+  lines.forEach((el, i) => {
+    el.classList.toggle('done', i + 1 < n);
+  });
+
+  // Step indicator visibility: hide in edit mode
+  const isEdit = !!editingPolicyId;
+  document.getElementById('pStepIndicator').style.display = isEdit ? 'none' : '';
+
+  // Footer buttons
+  const footer = document.getElementById('pModalFooter');
+  let btns = `<button class="btn btn-outline" onclick="closeModal('policyModal')">ยกเลิก</button>`;
+  if (n === 1) {
+    btns += `<button class="btn btn-primary" onclick="checkIdCard()">ตรวจสอบ →</button>`;
+  }
+  if (n === 2) {
+    btns += `<button class="btn btn-outline" onclick="goToStep(1)">← ย้อนกลับ</button>`;
+    btns += `<button class="btn btn-primary" onclick="confirmNewCustomerAndNext()">ถัดไป →</button>`;
+  }
+  if (n === 3) {
+    if (!isEdit && !pIsNewCustomer) {
+      btns += `<button class="btn btn-outline" onclick="goToStep(1)">← ย้อนกลับ</button>`;
+    }
+    if (isEdit) {
+      btns += `<button class="btn btn-primary" onclick="savePolicy()">💾 บันทึกการแก้ไข</button>`;
+    } else {
+      btns += `<button class="btn btn-primary" onclick="savePolicy()">💾 บันทึกกรมธรรม์</button>`;
+    }
+  }
+  footer.innerHTML = btns;
+
+  // Render confirmed customer banner in step 3
+  if (n === 3 && !isEdit) {
+    const c = customers.find(x => x.id === pResolvedCustId);
+    const banner = document.getElementById('pCustomerConfirmedBanner');
+    if (c) {
+      const pols = getCustomerPolicies(c.id);
+      banner.className = 'found-customer-banner';
+      banner.innerHTML = `
+        <div class="fc-icon">👤</div>
+        <div>
+          <div class="fc-name">${c.firstName} ${c.lastName}</div>
+          <div class="fc-meta">📞 ${c.phone||'-'} · บัตร ${c.idCard||'-'}</div>
+        </div>
+        <div class="fc-policies">
+          <strong>${pols.length}</strong>กรมธรรม์เดิม
+        </div>`;
+    } else if (pIsNewCustomer) {
+      const fn = document.getElementById('pNewFirstName').value;
+      const ln = document.getElementById('pNewLastName').value;
+      banner.className = 'new-customer-banner';
+      banner.innerHTML = `<span style="font-size:18px">➕</span><div><div style="font-weight:700;font-size:14px">ลูกค้าใหม่: ${fn} ${ln}</div><div style="font-size:12px">จะถูกบันทึกพร้อมกับกรมธรรม์นี้</div></div>`;
+    } else {
+      banner.innerHTML = '';
+    }
+  } else if (isEdit) {
+    // Edit mode: show simple label
+    const c = customers.find(x => x.id === pResolvedCustId);
+    const banner = document.getElementById('pCustomerConfirmedBanner');
+    if (c) {
+      banner.className = 'found-customer-banner';
+      banner.innerHTML = `
+        <div class="fc-icon">👤</div>
+        <div>
+          <div class="fc-name">${c.firstName} ${c.lastName}</div>
+          <div class="fc-meta">📞 ${c.phone||'-'}</div>
+        </div>`;
+    }
+  }
+}
+
+function confirmNewCustomerAndNext() {
+  const fn = document.getElementById('pNewFirstName').value.trim();
+  const ln = document.getElementById('pNewLastName').value.trim();
+  if (!fn || !ln) { showToast('กรุณากรอกชื่อและนามสกุลลูกค้า','error'); return; }
+  goToStep(3);
+}
+
+// ── Save policy (step 3) ─────────────────────────────────────────────────
+function savePolicy() {
+  const num  = document.getElementById('pNumber').value.trim();
+  const typ  = document.getElementById('pType').value;
+  const cmp  = document.getElementById('pCompany').value.trim();
+  const prem = document.getElementById('pPremium').value;
+  const sd   = document.getElementById('pStartDate').value;
+  const ed   = document.getElementById('pEndDate').value;
+  if (!num||!typ||!cmp||!prem||!sd||!ed) { showToast('กรุณากรอกข้อมูลที่จำเป็น (*)','error'); return; }
+
+  let finalCustId = pResolvedCustId;
+
+  // Create new customer first if needed
+  if (pIsNewCustomer && !editingPolicyId) {
+    const fn = document.getElementById('pNewFirstName').value.trim();
+    const ln = document.getElementById('pNewLastName').value.trim();
+    if (!fn || !ln) { showToast('กรุณากรอกชื่อและนามสกุลลูกค้า','error'); goToStep(2); return; }
+    const rawId = document.getElementById('pIdCardInput').value.replace(/[^0-9]/g,'');
+    let fmt = '';
+    if (rawId.length >= 1)  fmt  = rawId.slice(0,1);
+    if (rawId.length >= 2)  fmt += '-' + rawId.slice(1,5);
+    if (rawId.length >= 6)  fmt += '-' + rawId.slice(5,10);
+    if (rawId.length >= 11) fmt += '-' + rawId.slice(10,12);
+    if (rawId.length >= 13) fmt += '-' + rawId.slice(12,13);
+    const newCust = {
+      id: uid(),
+      firstName: fn,
+      lastName:  ln,
+      phone:     document.getElementById('pNewPhone').value.trim(),
+      email:     document.getElementById('pNewEmail').value.trim(),
+      birthdate: document.getElementById('pNewBirthdate').value,
+      idCard:    fmt,
+      address:   document.getElementById('pNewAddress').value.trim(),
+      line:      document.getElementById('pNewLine').value.trim(),
+      note:      document.getElementById('pNewNote').value.trim(),
+    };
+    customers.push(newCust);
+    finalCustId = newCust.id;
+  }
+
+  if (!finalCustId) { showToast('ไม่พบข้อมูลลูกค้า','error'); return; }
+
+  const data = {
+    customerId: finalCustId,
+    number:     num, type: typ, company: cmp,
+    plan:       document.getElementById('pPlan').value.trim(),
+    sumInsured: parseFloat(document.getElementById('pSumInsured').value)||0,
+    premium:    parseFloat(prem),
+    commission: parseFloat(document.getElementById('pCommission').value)||0,
+    startDate:  sd, endDate: ed,
+    note:       document.getElementById('pNote').value.trim(),
+  };
+
+  if (editingPolicyId) {
+    const idx = policies.findIndex(p => p.id === editingPolicyId);
+    policies[idx] = { ...policies[idx], ...data };
+    showToast('✅ แก้ไขกรมธรรม์สำเร็จ','success');
+  } else {
+    policies.push({ id: uid(), ...data });
+    showToast('✅ เพิ่มกรมธรรม์สำเร็จ','success');
+  }
+  save(); closeModal('policyModal');
+  renderPolicies(); renderCustomers(); renderDashboard(); updateBadge();
+}
+
+function deletePolicy(id) {
+  if (!confirm('ลบกรมธรรม์นี้?')) return;
+  policies = policies.filter(p=>p.id!==id);
+  save(); renderPolicies(); renderDashboard(); updateBadge();
+  showToast('ลบกรมธรรม์แล้ว');
+}
+
+function viewPolicy(id) {
+  const p = policies.find(x=>x.id===id);
+  const c = customers.find(x=>x.id===p.customerId);
+  document.getElementById('viewPolicyTitle').textContent = p.number + ' · ' + p.type;
+  document.getElementById('viewPolicyBody').innerHTML = `
+    <div class="detail-section">
+      <h3>ข้อมูลกรมธรรม์</h3>
+      <div class="detail-grid">
+        <div class="detail-row"><div class="detail-label">เลขกรมธรรม์</div><div class="detail-value">${p.number}</div></div>
+        <div class="detail-row"><div class="detail-label">ประเภท</div><div class="detail-value">${getTypeBadge(p.type)}</div></div>
+        <div class="detail-row"><div class="detail-label">บริษัทประกัน</div><div class="detail-value">${p.company}</div></div>
+        <div class="detail-row"><div class="detail-label">แผน</div><div class="detail-value">${p.plan||'-'}</div></div>
+        <div class="detail-row"><div class="detail-label">วันเริ่ม</div><div class="detail-value">${formatDate(p.startDate)}</div></div>
+        <div class="detail-row"><div class="detail-label">วันสิ้นสุด</div><div class="detail-value">${formatDate(p.endDate)}</div></div>
+        <div class="detail-row"><div class="detail-label">ทุนประกัน</div><div class="detail-value">${formatNum(p.sumInsured)} บาท</div></div>
+        <div class="detail-row"><div class="detail-label">เบี้ยประกัน/ปี</div><div class="detail-value">${formatNum(p.premium)} บาท</div></div>
+        <div class="detail-row"><div class="detail-label">ค่าคอมมิชชั่น</div><div class="detail-value" style="color:var(--green)">${formatNum(p.commission)} บาท</div></div>
+        <div class="detail-row"><div class="detail-label">สถานะ</div><div class="detail-value">${getStatusBadge(getPolicyStatus(p))}</div></div>
+        ${p.note?`<div class="detail-row" style="grid-column:1/-1"><div class="detail-label">หมายเหตุ</div><div class="detail-value" style="white-space:pre-wrap;color:var(--orange)">${p.note}</div></div>`:''}
+      </div>
+    </div>
+    <div class="detail-section">
+      <h3>ข้อมูลผู้ถือกรมธรรม์</h3>
+      ${c ? `<div class="detail-grid">
+        <div class="detail-row"><div class="detail-label">ชื่อ</div><div class="detail-value">${c.firstName} ${c.lastName}</div></div>
+        <div class="detail-row"><div class="detail-label">เบอร์โทร</div><div class="detail-value">${c.phone||'-'}</div></div>
+        <div class="detail-row"><div class="detail-label">อีเมล</div><div class="detail-value">${c.email||'-'}</div></div>
+        <div class="detail-row"><div class="detail-label">Line</div><div class="detail-value">${c.line||'-'}</div></div>
+      </div>` : '<p>-</p>'}
+    </div>`;
+  document.getElementById('viewPolicyModal').classList.add('open');
+}
+
+// ─── RENEWALS ─────────────────────────────────────────────────────────────
+function setRenewalTab(days, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentRenewalDays = days;
+  renderRenewalList();
+}
+
+function renderRenewalList() {
+  let filtered;
+  let title;
+  if (currentRenewalDays === 0) {
+    filtered = policies.filter(p => daysUntil(p.endDate) < 0).sort((a,b)=>daysUntil(b.endDate)-daysUntil(a.endDate));
+    title = '⚫ กรมธรรม์ที่หมดอายุแล้ว';
+  } else {
+    filtered = policies
+      .filter(p => { const d=daysUntil(p.endDate); return d >= 0 && d <= currentRenewalDays; })
+      .sort((a,b) => daysUntil(a.endDate) - daysUntil(b.endDate));
+    title = `รายการกรมธรรม์ที่หมดอายุภายใน ${currentRenewalDays} วัน (${filtered.length} รายการ)`;
+  }
+  document.getElementById('renewalTabTitle').textContent = title;
+
+  const container = document.getElementById('renewalList');
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>ไม่มีรายการในช่วงเวลานี้</p></div>';
+    return;
+  }
+  container.innerHTML = filtered.map(p => {
+    const d = daysUntil(p.endDate);
+    const cls = d < 0 ? 'urgent' : d <= 7 ? 'urgent' : d <= 30 ? 'warning' : 'normal';
+    const dLabel = d < 0 ? Math.abs(d) + ' วันที่ผ่านมา' : d + ' วัน';
+    return `
+      <div class="renewal-item">
+        <div class="renewal-days ${cls}">
+          <div class="days-num">${Math.abs(d)}</div>
+          <div class="days-label">${d < 0 ? 'ผ่านไป' : 'วัน'}</div>
+        </div>
+        <div class="renewal-info">
+          <div class="renewal-name">${getCustomerName(p.customerId)}</div>
+          <div class="renewal-meta">${getTypeBadge(p.type)} · ${p.company} · ${p.plan||p.number}</div>
+          <div class="renewal-meta" style="margin-top:2px">📞 ${customers.find(c=>c.id===p.customerId)?.phone||'-'}</div>
+        </div>
+        <div style="text-align:right;min-width:120px">
+          <div class="renewal-date" style="${d<0?'color:var(--red)':''}">สิ้นสุด ${formatDate(p.endDate)}</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:3px">เบี้ย ${formatNum(p.premium)} บาท</div>
+          <div style="font-size:13px;color:var(--green)">คอม ${formatNum(p.commission)} บาท</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ─── EXPORT EXCEL ─────────────────────────────────────────────────────────
+function exportAllExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Customers
+  const custData = [['ชื่อ','นามสกุล','เบอร์โทร','อีเมล','วันเกิด','เลขบัตรประชาชน','ที่อยู่','Line ID','หมายเหตุ']];
+  customers.forEach(c => custData.push([c.firstName,c.lastName,c.phone,c.email,c.birthdate,c.idCard,c.address,c.line,c.note]));
+  const ws1 = XLSX.utils.aoa_to_sheet(custData);
+  ws1['!cols'] = [16,16,14,22,12,18,24,14,30].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws1, 'ลูกค้า');
+
+  // Sheet 2: Policies
+  const polData = [['เลขกรมธรรม์','ลูกค้า','ประเภท','บริษัท','แผน','ทุนประกัน','เบี้ยประกัน/ปี','คอมมิชชั่น','วันเริ่ม','วันสิ้นสุด','สถานะ','หมายเหตุ']];
+  policies.forEach(p => {
+    const s = getPolicyStatus(p);
+    const sLabel = s==='active'?'ยังมีผล':s==='expiring'?'ใกล้หมดอายุ':'หมดอายุ';
+    polData.push([p.number,getCustomerName(p.customerId),p.type,p.company,p.plan,p.sumInsured,p.premium,p.commission,p.startDate,p.endDate,sLabel,p.note]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(polData);
+  ws2['!cols'] = [18,18,14,22,16,14,16,14,12,12,14,28].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws2, 'กรมธรรม์');
+
+  // Sheet 3: Renewals (90 days)
+  const renData = [['ลูกค้า','เบอร์โทร','เลขกรมธรรม์','ประเภท','บริษัท','เบี้ย','วันสิ้นสุด','จำนวนวันที่เหลือ']];
+  policies
+    .filter(p => { const d=daysUntil(p.endDate); return d >= 0 && d <= 90; })
+    .sort((a,b) => daysUntil(a.endDate) - daysUntil(b.endDate))
+    .forEach(p => {
+      const c = customers.find(x=>x.id===p.customerId);
+      renData.push([getCustomerName(p.customerId),c?.phone||'',p.number,p.type,p.company,p.premium,p.endDate,daysUntil(p.endDate)]);
+    });
+  const ws3 = XLSX.utils.aoa_to_sheet(renData);
+  ws3['!cols'] = [18,14,18,14,22,14,12,14].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws3, 'ใกล้หมดอายุ (90 วัน)');
+
+  XLSX.writeFile(wb, `insurance_data_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('📤 Export Excel สำเร็จ','success');
+}
+
+function exportRenewalExcel() {
+  const wb = XLSX.utils.book_new();
+  const days = currentRenewalDays;
+  let list;
+  if (days === 0) {
+    list = policies.filter(p => daysUntil(p.endDate) < 0);
+  } else {
+    list = policies.filter(p => { const d=daysUntil(p.endDate); return d >= 0 && d <= days; });
+  }
+  list = list.sort((a,b) => daysUntil(a.endDate) - daysUntil(b.endDate));
+  const data = [['ลูกค้า','เบอร์โทร','Line ID','เลขกรมธรรม์','ประเภท','บริษัท','แผน','เบี้ย/ปี','คอมมิชชั่น','วันสิ้นสุด','จำนวนวัน']];
+  list.forEach(p => {
+    const c = customers.find(x=>x.id===p.customerId);
+    data.push([getCustomerName(p.customerId),c?.phone||'',c?.line||'',p.number,p.type,p.company,p.plan||'',p.premium,p.commission,p.endDate,daysUntil(p.endDate)]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [18,14,14,18,14,22,16,14,14,12,12].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws, 'รายการต่ออายุ');
+  XLSX.writeFile(wb, `renewals_${days||'expired'}_days_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('📤 Export สำเร็จ','success');
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => { t.className = type; }, 2800);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
